@@ -15,8 +15,11 @@ export default {
   external: ['obsidian', 'electron', 'net', 'events', 'timers'],
   plugins: [
     nodeResolve({browser: true,preferBuiltins: false}),
-    typescript(),
-    commonjs(),
+    // Explicit include: the default tsconfig-based filter skips src/*.ts on some Windows paths
+    typescript({ include: ['src/**/*.ts'] }),
+    // register-scheme is an optional native module of discord-rpc. If bundled, its
+    // require gets hoisted out of discord-rpc's try/catch and main.js throws on load.
+    commonjs({ ignore: ['register-scheme'] }),
     copy({
       targets: [
         { src: 'dist/main.js', dest: TEST_VAULT },

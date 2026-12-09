@@ -27,7 +27,7 @@ export class DiscordRPCSettingsTab extends PluginSettingTab {
             this.logger.logIgnoreNoNotice("Privacy Mode Disabled");
           }
 
-          plugin.setActivity("", "", "");
+          plugin.refreshActivity();
         })
       );
     new Setting(containerEl)
@@ -46,11 +46,7 @@ export class DiscordRPCSettingsTab extends PluginSettingTab {
             this.logger.logIgnoreNoNotice("Vault Name is no longer Visible");
           }
 
-          plugin.setActivity(
-            this.app.vault.getName(),
-            plugin.currentFile.basename,
-            plugin.currentFile.extension
-          );
+          plugin.refreshActivity();
         })
       );
 
@@ -64,11 +60,7 @@ export class DiscordRPCSettingsTab extends PluginSettingTab {
           plugin.settings.customVaultName = value;
           plugin.saveData(plugin.settings);
 
-          plugin.setActivity(
-            this.app.vault.getName(),
-            plugin.currentFile.basename,
-            plugin.currentFile.extension
-          );
+          plugin.refreshActivity();
         })
       );
 
@@ -89,11 +81,7 @@ export class DiscordRPCSettingsTab extends PluginSettingTab {
               this.logger.logIgnoreNoNotice("File Name is no longer Visable");
             }
 
-            plugin.setActivity(
-              this.app.vault.getName(),
-              plugin.currentFile.basename,
-              plugin.currentFile.extension
-            );
+            plugin.refreshActivity();
           })
       );
 
@@ -107,11 +95,7 @@ export class DiscordRPCSettingsTab extends PluginSettingTab {
             plugin.settings.showFileExtension = value;
             plugin.saveData(plugin.settings);
 
-            plugin.setActivity(
-              this.app.vault.getName(),
-              plugin.currentFile.basename,
-              plugin.currentFile.extension
-            );
+            plugin.refreshActivity();
           })
       );
 
@@ -126,11 +110,7 @@ export class DiscordRPCSettingsTab extends PluginSettingTab {
           plugin.settings.useLoadedTime = value;
           plugin.saveData(plugin.settings);
 
-          plugin.setActivity(
-            this.app.vault.getName(),
-            plugin.currentFile.basename,
-            plugin.currentFile.extension
-          );
+          plugin.refreshActivity();
         });
       });
 
@@ -147,11 +127,7 @@ export class DiscordRPCSettingsTab extends PluginSettingTab {
             plugin.settings.autoHideStatusBar = value;
             plugin.saveData(plugin.settings);
 
-            plugin.setActivity(
-              this.app.vault.getName(),
-              plugin.currentFile.basename,
-              plugin.currentFile.extension
-            );
+            plugin.refreshActivity();
           });
       });
     
@@ -165,11 +141,7 @@ export class DiscordRPCSettingsTab extends PluginSettingTab {
           plugin.settings.showConnectionTimer = value;
           plugin.saveData(plugin.settings);
 
-          plugin.setActivity(
-            this.app.vault.getName(),
-            plugin.currentFile.basename,
-            plugin.currentFile.extension
-          );
+          plugin.refreshActivity();
           // needed to make timer disappear, otherwise it will freeze
           plugin.statusBar.displayState(plugin.getState(), plugin.settings.autoHideStatusBar);
         });
@@ -186,11 +158,7 @@ export class DiscordRPCSettingsTab extends PluginSettingTab {
           plugin.settings.connectOnStart = value;
           plugin.saveData(plugin.settings);
 
-          plugin.setActivity(
-            this.app.vault.getName(),
-            plugin.currentFile.basename,
-            plugin.currentFile.extension
-          );
+          plugin.refreshActivity();
         });
       });
 
@@ -209,11 +177,7 @@ export class DiscordRPCSettingsTab extends PluginSettingTab {
             this.logger.logIgnoreNoNotice("Notices Disabled");
           }
 
-          plugin.setActivity(
-            this.app.vault.getName(),
-            plugin.currentFile.basename,
-            plugin.currentFile.extension
-          );
+          plugin.refreshActivity();
         })
       );
   }

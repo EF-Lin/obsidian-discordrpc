@@ -11,7 +11,7 @@ export default class ObsidianDiscordRPC extends Plugin {
   public statusBar: StatusBar;
   public rpc: Client;
   public logger: Logger = new Logger();
-  public currentFile: TFile;
+  public currentFile: TFile | null = null;
   public loadedTime: Date;
   public lastSetTime: Date;
 
@@ -35,7 +35,11 @@ export default class ObsidianDiscordRPC extends Plugin {
     let statusBarEl = this.addStatusBarItem();
     this.statusBar = new StatusBar(statusBarEl);
 
-    this.settings = (await this.loadData()) || new DiscordRPCSettings();
+    // Merge with defaults so settings added in newer versions get a value
+    this.settings = Object.assign(
+      new DiscordRPCSettings(),
+      await this.loadData()
+    );
 
     this.registerEvent(
       this.app.workspace.on("file-open", this.onFileOpen, this)
@@ -70,15 +74,11 @@ export default class ObsidianDiscordRPC extends Plugin {
     });
 
     if (this.settings.connectOnStart) {
-      await this.connectDiscord();
-
-      let activeLeaf = this.app.workspace.activeLeaf;
-      let files: TFile[] = this.app.vault.getMarkdownFiles();
-
-      files.forEach((file) => {
-        if (file.basename === activeLeaf.getDisplayText()) {
-          this.onFileOpen(file);
-        }
+      // Wait for the workspace so the active file is known, and don't block
+      // Obsidian's startup while the Discord login is pending.
+      this.app.workspace.onLayoutReady(async () => {
+        this.currentFile = this.app.workspace.getActiveFile();
+        await this.connectDiscord();
       });
     } else {
       this.setState(PluginState.disconnected);
@@ -89,26 +89,55 @@ export default class ObsidianDiscordRPC extends Plugin {
     }
   }
 
-  async onFileOpen(file: TFile) {
-    this.currentFile = file;
-    if (this.getState() === PluginState.connected) {
+  async onFileOpen(file: TFile | null) {
+    // file is null when the last tab is closed: keep showing the last file
+    if (file) {
+      this.currentFile = file;
+    }
+    await this.refreshActivity();
+  }
+
+  /** Re-send the activity for the current file (or a placeholder if none). */
+  async refreshActivity(): Promise<void> {
+    if (this.getState() !== PluginState.connected) return;
+    try {
       await this.setActivity(
         this.app.vault.getName(),
-        file.basename,
-        file.extension
+        this.currentFile ? this.currentFile.basename : "...",
+        this.currentFile ? this.currentFile.extension : ""
       );
+    } catch (error) {
+      console.error("discordrpc: failed to set activity", error);
     }
   }
 
   async onunload() {
     await this.saveData(this.settings);
-    this.rpc.clearActivity();
-    this.rpc.destroy();
+    await this.destroyClient();
+  }
+
+  private async destroyClient(): Promise<void> {
+    const rpc = this.rpc;
+    this.rpc = undefined;
+    if (!rpc) return;
+    try {
+      await rpc.clearActivity();
+    } catch (error) {
+      // not connected; nothing to clear
+    }
+    try {
+      await rpc.destroy();
+    } catch (error) {
+      // already closed
+    }
   }
 
   async connectDiscord(): Promise<void> {
     this.loadedTime = new Date();
     this.lastSetTime = new Date();
+
+    // Close a previous client so reconnecting doesn't leak connections
+    await this.destroyClient();
 
     this.rpc = new Client({
       transport: "ipc",
@@ -133,8 +162,10 @@ export default class ObsidianDiscordRPC extends Plugin {
       await this.rpc.login({
         clientId: "763813185022197831",
       });
-      await this.setActivity(this.app.vault.getName(), "...", "");
+      await this.refreshActivity();
     } catch (error) {
+      console.error("discordrpc: login failed", error);
+      await this.destroyClient();
       this.setState(PluginState.disconnected);
       this.statusBar.displayState(
         this.getState(),
@@ -145,8 +176,7 @@ export default class ObsidianDiscordRPC extends Plugin {
   }
 
   async disconnectDiscord(): Promise<void> {
-    this.rpc.clearActivity();
-    this.rpc.destroy();
+    await this.destroyClient();
     this.setState(PluginState.disconnected);
     this.statusBar.displayState(
       this.getState(),
